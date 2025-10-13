@@ -3,12 +3,14 @@ from calendar import monthrange
 from django.db import transaction
 from django.http import HttpResponse
 from django.utils import timezone
-from rest_framework import viewsets, mixins, status
+from rest_framework import viewsets, mixins, status, permissions
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import OrderingFilter, SearchFilter
+from .models import EmployeeProfile
+from .serializers import EmployeeProfileSerializer
 
 from .models import WashRecord, Notification
 from .serializers import WashRecordSerializer, NotificationSerializer
@@ -159,3 +161,17 @@ class NotificationViewSet(mixins.ListModelMixin,
             instance.mark_read()
         serializer = self.get_serializer(instance)
         return Response(serializer.data)
+
+class MyProfileViewSet(mixins.RetrieveModelMixin,
+                       mixins.UpdateModelMixin,
+                       viewsets.GenericViewSet):
+    """
+    /api/mi-perfil/ → GET devuelve tu perfil
+    /api/mi-perfil/ → PATCH actualiza tu perfil
+    """
+    serializer_class = EmployeeProfileSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_object(self):
+        profile, _ = EmployeeProfile.objects.get_or_create(user=self.request.user)
+        return profile

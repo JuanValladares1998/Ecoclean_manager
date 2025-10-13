@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import WashRecord, Notification
+from .models import WashRecord, Notification, EmployeeProfile
 
 class WashRecordSerializer(serializers.ModelSerializer):
     created_by = serializers.StringRelatedField(read_only=True)
@@ -24,3 +24,16 @@ class NotificationSerializer(serializers.ModelSerializer):
         model = Notification
         fields = ["id", "record", "record_ot", "actor", "actor_username", "message", "change_summary", "created_at", "read_at"]
         read_only_fields = ["actor", "message", "change_summary", "created_at", "read_at"]
+
+
+class EmployeeProfileSerializer(serializers.ModelSerializer):
+    user = serializers.StringRelatedField(read_only=True)
+
+    class Meta:
+        model = EmployeeProfile
+        fields = [
+            "user", "dni", "fecha_ingreso", "estado_civil",
+            "telefono", "direccion", "fecha_nacimiento", "activo",
+            "created_at", "updated_at",
+        ]
+        read_only_fields = ["user", "created_at", "updated_at"]

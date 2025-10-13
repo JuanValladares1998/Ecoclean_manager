@@ -1,7 +1,8 @@
 from django.urls import path
 from .web_views import (
     DashboardView, WashListView, WashCreateView, WashUpdateView,
-    NotificationListView, NotificationMarkReadView, ExportExcelView
+    NotificationListView, NotificationMarkReadView, ExportExcelView,
+    MyProfileView, MyProfileUpdateView, UserCreateWithProfileView
 )
 
 urlpatterns = [
@@ -12,4 +13,7 @@ urlpatterns = [
     path('notificaciones/', NotificationListView.as_view(), name="notifications"),
     path('notificaciones/<int:pk>/leer/', NotificationMarkReadView.as_view(), name="notif_mark_read"),
     path('exportar/', ExportExcelView.as_view(), name="export_excel"),
+    path("perfil/", MyProfileView.as_view(), name="my_profile"),
+    path("perfil/editar/", MyProfileUpdateView.as_view(), name="my_profile_edit"),
+    path("usuarios/nuevo/", UserCreateWithProfileView.as_view(), name="user_create"),
 ]

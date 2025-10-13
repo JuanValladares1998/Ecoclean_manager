@@ -2,6 +2,9 @@ from django.db import models
 from django.contrib.auth.models import User
 from django.utils import timezone
 from datetime import timedelta
+from django.conf import settings  # Para referir al modelo de usuario configurado (AUTH_USER_MODEL)
+from django.core.validators import RegexValidator
+from django.db import models
 
 class TipoLavado(models.TextChoices):
     BASICO = 'BASICO', 'Básico'
@@ -62,3 +65,47 @@ class Notification(models.Model):
     def mark_read(self):
         self.read_at = timezone.now()
         self.save(update_fields=['read_at'])
+        
+class EstadoCivil(models.TextChoices):
+    # Enumeración de estados civiles, así mantienes valores controlados
+    SOLTERO = "SOLTERO", "Soltero/a"
+    CASADO = "CASADO", "Casado/a"
+    CONVIVIENTE = "CONVIVIENTE", "Conviviente"
+    DIVORCIADO = "DIVORCIADO", "Divorciado/a"
+    VIUDO = "VIUDO", "Viudo/a"
+
+class EmployeeProfile(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="profile"
+    )
+
+    # 👉 Permitimos null/blank para que el perfil pueda existir aunque no se haya llenado aún.
+    dni = models.CharField(
+        "DNI",
+        max_length=12,
+        unique=True,
+        validators=[RegexValidator(r"^\d{8}$", "El DNI debe tener 8 dígitos.")],
+        blank=True,    # <—
+        null=True      # <—
+    )
+
+    # 👉 También relajamos estos dos, o les pondremos defaults al crear (ver pasos de abajo).
+    fecha_ingreso = models.DateField("Fecha de ingreso", blank=True, null=True)  # <—
+    estado_civil = models.CharField(max_length=12, choices=EstadoCivil.choices, blank=True, null=True)  # <—
+
+    telefono = models.CharField(max_length=20, blank=True)
+    direccion = models.CharField(max_length=200, blank=True)
+    fecha_nacimiento = models.DateField(null=True, blank=True)
+    activo = models.BooleanField(default=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Perfil de empleado"
+        verbose_name_plural = "Perfiles de empleados"
+
+    def __str__(self):
+        return f"{self.user.username} · DNI {self.dni or '—'}"

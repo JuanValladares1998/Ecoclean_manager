@@ -1,16 +1,20 @@
 from datetime import datetime
 from calendar import monthrange
 from django.contrib import messages
-from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import redirect
 from django.urls import reverse_lazy
 from django.utils import timezone
 from django.views.generic import TemplateView, ListView, CreateView, UpdateView, View
 from django.db import transaction
-
-from .models import WashRecord, Notification
+from .models import WashRecord, Notification, EmployeeProfile, EstadoCivil 
 from .forms import WashRecordForm
+from .forms import ProfileForm
+from django.views.generic import FormView
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
+from .forms import AdminUserWithProfileForm
 
 # Helpers de rol
 def is_in(user, name): return user.is_authenticated and (user.is_superuser or user.groups.filter(name=name).exists())
@@ -197,3 +201,115 @@ class ExportExcelView(LoginRequiredMixin, View):
         resp["Content-Disposition"] = f'attachment; filename="lavados_{year}_{month:02d}.xlsx"'
         wb.save(resp)
         return resp
+
+class MyProfileView(LoginRequiredMixin, TemplateView):
+    template_name = "lavados/profile_detail.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        profile, _ = EmployeeProfile.objects.get_or_create(
+            user=self.request.user,
+            defaults={
+                "fecha_ingreso": timezone.localdate(),
+                "estado_civil": EstadoCivil.SOLTERO,
+            }
+        )
+        ctx["profile"] = profile
+        return ctx
+
+class MyProfileUpdateView(LoginRequiredMixin, UpdateView):
+    """
+    Permite al usuario editar su propio perfil.
+    (Puedes limitar qué campos puede editar un operario según tus reglas).
+    """
+    model = EmployeeProfile
+    form_class = ProfileForm
+    template_name = "lavados/profile_form.html"
+    success_url = reverse_lazy("my_profile")
+
+    def get_object(self, queryset=None):
+        profile, _ = EmployeeProfile.objects.get_or_create(
+            user=self.request.user,
+            defaults={
+                "fecha_ingreso": timezone.localdate(),
+                "estado_civil": EstadoCivil.SOLTERO,
+            }
+        )
+        return profile
+
+    def form_valid(self, form):
+        messages.success(self.request, "Perfil actualizado correctamente.")
+        return super().form_valid(form)
+    
+class MyProfileView(LoginRequiredMixin, TemplateView):
+    """
+    Muestra el detalle del perfil del usuario actual.
+    """
+    template_name = "lavados/profile_detail.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        profile, _ = EmployeeProfile.objects.get_or_create(user=self.request.user)
+        ctx["profile"] = profile
+        return ctx
+
+class MyProfileUpdateView(LoginRequiredMixin, UpdateView):
+    """
+    Permite al usuario editar su propio perfil.
+    (Puedes limitar qué campos puede editar un operario según tus reglas).
+    """
+    model = EmployeeProfile
+    form_class = ProfileForm
+    template_name = "lavados/profile_form.html"
+    success_url = reverse_lazy("my_profile")
+
+    def get_object(self, queryset=None):
+        # Siempre devolvemos el perfil del usuario logueado
+        profile, _ = EmployeeProfile.objects.get_or_create(user=self.request.user)
+        return profile
+
+    def form_valid(self, form):
+        messages.success(self.request, "Perfil actualizado correctamente.")
+        return super().form_valid(form)
+    
+class SuperuserRequiredMixin(UserPassesTestMixin):
+    def test_func(self):
+        return self.request.user.is_superuser
+    def handle_no_permission(self):
+        from django.http import HttpResponseForbidden
+        return HttpResponseForbidden("Solo superusuario.")
+
+class UserCreateWithProfileView(LoginRequiredMixin, SuperuserRequiredMixin, FormView):
+    template_name = "lavados/user_create.html"
+    form_class = AdminUserWithProfileForm
+    success_url = reverse_lazy("dashboard")
+
+    def form_valid(self, form):
+        User = get_user_model()
+
+        # 1) Crear usuario (UserCreationForm ya maneja password)
+        user = form.save(commit=False)
+        user.email = form.cleaned_data.get("email", "")
+        user.first_name = form.cleaned_data.get("first_name", "")
+        user.last_name  = form.cleaned_data.get("last_name", "")
+        user.is_staff = False  # puedes poner True si quieres que entren al /admin
+        user.save()
+
+        # 2) Asignar grupo según el rol
+        rol = form.cleaned_data["rol"]
+        group, _ = Group.objects.get_or_create(name=rol)
+        user.groups.set([group])
+
+        # 3) Completar/crear perfil
+        profile, _ = EmployeeProfile.objects.get_or_create(user=user)
+        profile.dni = form.cleaned_data["dni"]
+        profile.fecha_ingreso = form.cleaned_data["fecha_ingreso"]
+        profile.estado_civil = form.cleaned_data["estado_civil"]
+        profile.telefono = form.cleaned_data.get("telefono", "")
+        profile.direccion = form.cleaned_data.get("direccion", "")
+        profile.fecha_nacimiento = form.cleaned_data.get("fecha_nacimiento", None)
+        profile.activo = form.cleaned_data.get("activo", True)
+        profile.save()
+
+        messages.success(self.request, f"Usuario '{user.username}' creado correctamente.")
+        return super().form_valid(form)
