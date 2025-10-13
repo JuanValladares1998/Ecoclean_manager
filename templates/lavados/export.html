@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Exportar Excel mensual</h2>
+<form method="get">
+  <label>Año <input type="number" name="year" value="{{ now|date:'Y' }}" required></label>
+  <label>Mes <input type="number" name="month" min="1" max="12" value="{{ now|date:'n' }}" required></label>
+  <button type="submit">Descargar</button>
+</form>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load roles %}
+{% block content %}
+<h2>Lavados</h2>
+<form method="get">
+  <input type="search" name="q" placeholder="Buscar OT/placa/marca/modelo" value="{{ request.GET.q }}">
+  <button>Buscar</button>
+</form>
+<table>
+  <thead>
+    <tr>
+      <th><a href="?{% if request.GET.q %}q={{request.GET.q}}&{% endif %}order=fecha">Fecha</a></th>
+      <th>OT</th><th>Placa</th><th>Marca/Modelo</th>
+      <th>Lavado</th><th>Vehículo</th><th>Línea</th><th></th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for r in items %}
+    <tr>
+      <td>{{ r.fecha }}</td>
+      <td>{{ r.ot }}</td>
+      <td>{{ r.numero_placa }}</td>
+      <td>{{ r.marca }}/{{ r.modelo }}</td>
+      <td>{{ r.tipo_lavado }}</td>
+      <td>{{ r.tipo_vehiculo }}</td>
+      <td>{{ r.linea_negocio }}</td>
+      <td>
+        {% if r.editable_window_open or user|is_supervisor %}
+          <a href="{% url 'lavado_update' r.id %}">Editar</a>
+        {% else %}
+          <small>Bloqueado</small>
+        {% endif %}
+      </td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="8">No hay registros.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

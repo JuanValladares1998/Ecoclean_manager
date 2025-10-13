@@ -1,0 +1,41 @@
+{% load static %}
+{% load roles %}
+{% load roles %} 
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>EcoClean Manager</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link href="https://cdn.jsdelivr.net/npm/simpledotcss/simple.min.css" rel="stylesheet">
+</head>
+<body>
+<header>
+  <nav>
+    <a href="{% url 'dashboard' %}"><strong>EcoClean</strong></a>
+    <a href="{% url 'lavado_list' %}">Lavados</a>
+    <a href="{% url 'lavado_create' %}">Nuevo</a>
+    <a href="{% url 'export_excel' %}">Exportar</a>
+    {% if user|is_supervisor %}
+      <a href="{% url 'notifications' %}">Alertas {% if notif_unread_count %}<mark>{{ notif_unread_count }}</mark>{% endif %}</a>
+    {% endif %}
+    <span style="flex:1"></span>
+    {% if user.is_authenticated %}
+      <small>{{ user.username }}</small>
+      <a href="{% url 'logout' %}">Salir</a>
+    {% else %}
+      <a href="{% url 'login' %}">Ingresar</a>
+    {% endif %}
+  </nav>
+</header>
+
+<main>
+  {% for message in messages %}
+    <p class="message {{ message.tags }}">{{ message }}</p>
+  {% endfor %}
+  {% block content %}{% endblock %}
+</main>
+
+<footer><small>© {{ now|date:"Y" }} EcoClean</small></footer>
+</body>
+</html>

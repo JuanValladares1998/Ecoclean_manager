@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load roles %}
+{% block content %}
+<h2>Panel</h2>
+<div>
+  <strong>Hoy:</strong> {{ total_hoy }} &nbsp; | &nbsp;
+  <strong>Este mes:</strong> {{ total_mes }}
+</div>
+<h3>Recientes</h3>
+<table>
+  <thead><tr><th>OT</th><th>Placa</th><th>Fecha</th><th>Tipo</th><th>Acciones</th></tr></thead>
+  <tbody>
+  {% for r in ultimos %}
+    <tr>
+      <td>{{ r.ot }}</td>
+      <td>{{ r.numero_placa }}</td>
+      <td>{{ r.fecha }}</td>
+      <td>{{ r.tipo_lavado }} / {{ r.tipo_vehiculo }}</td>
+      <td>
+        {% if r.editable_window_open or user|is_supervisor %}
+          <a href="{% url 'lavado_update' r.id %}">Editar</a>
+        {% else %}
+          <small>Bloqueado 24h</small>
+        {% endif %}
+      </td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="5">Sin registros.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

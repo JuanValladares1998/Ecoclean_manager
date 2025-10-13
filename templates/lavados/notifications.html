@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Alertas de edición</h2>
+<p>
+  <a href="?state=unread">Sólo no leídas</a> · <a href="{% url 'notifications' %}">Todas</a>
+</p>
+<table>
+  <thead><tr><th>Fecha</th><th>Mensaje</th><th>OT</th><th>Actor</th><th>Cambios</th><th>Estado</th><th></th></tr></thead>
+  <tbody>
+  {% for n in notifs %}
+    <tr>
+      <td>{{ n.created_at|date:"Y-m-d H:i" }}</td>
+      <td>{{ n.message }}</td>
+      <td>{{ n.record.ot }}</td>
+      <td>{{ n.actor.username }}</td>
+      <td><pre style="white-space:pre-wrap">{{ n.change_summary|json_script:"x" }}</pre></td>
+      <td>{% if n.read_at %}Leída{% else %}<strong>No leída</strong>{% endif %}</td>
+      <td>
+        {% if not n.read_at %}
+        <form method="post" action="{% url 'notif_mark_read' n.id %}">{% csrf_token %}
+          <button>Marcar leída</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="7">Sin alertas.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

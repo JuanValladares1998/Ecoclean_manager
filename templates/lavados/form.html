@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>{% if form.instance.pk %}Editar{% else %}Nuevo{% endif %} lavado</h2>
+{% if form.instance.pk and not form.instance.editable_window_open and not user.is_superuser and user.groups.all.0.name != "supervisor" %}
+  <p><mark>Este registro ya no es editable por superar la ventana de 24 h.</mark></p>
+{% endif %}
+<form method="post">{% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">Guardar</button>
+  <a href="{% url 'lavado_list' %}">Volver</a>
+</form>
+{% endblock %}
