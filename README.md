@@ -265,8 +265,7 @@ autowash/
 
 ## 📄 Licencia
 
-MIT (o la que prefieras). Añade `LICENSE` al repo.
-
+MIT.
 ---
 
 ## 🆘 Soporte / FAQ
